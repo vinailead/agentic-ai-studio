@@ -21,6 +21,19 @@ class ProviderSpec(BaseModel):
 
 
 PROVIDER_SPECS: dict[str, ProviderSpec] = {
+    "openrouter": ProviderSpec(
+        id="openrouter",
+        label="OpenRouter (Open-Source & Multi-Model)",
+        kind="openai_compat",
+        base_url="https://openrouter.ai/api/v1",
+        env_var="OPENROUTER_API_KEY",
+        default_models=[
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "deepseek/deepseek-r1-0528:free",
+            "qwen/qwen-2.5-72b-instruct",
+            "anthropic/claude-sonnet-4",
+        ],
+    ),
     "together": ProviderSpec(
         id="together",
         label="Together AI",
@@ -136,6 +149,9 @@ def call_live_llm(
                 headers = {"Content-Type": "application/json"}
                 if key:
                     headers["Authorization"] = f"Bearer {key}"
+                if provider == "openrouter":
+                    headers["HTTP-Referer"] = "http://localhost:3001"
+                    headers["X-Title"] = "Agentic AI Studio"
                 resp = client.post(
                     f"{endpoint}/chat/completions",
                     headers=headers,
@@ -181,13 +197,22 @@ def call_live_llm(
                 t_in = int(usage.get("input_tokens", 1))
                 t_out = int(usage.get("output_tokens", 1))
 
-            else:  # gemini
+            else:  # gemini (supports both AI Studio AIza... and Vertex AI Express Mode AQ.... keys)
+                is_vertex_express = bool(key and key.startswith("AQ."))
+                gemini_url = (
+                    f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model_id}:generateContent"
+                    if is_vertex_express
+                    else f"{endpoint}/models/{model_id}:generateContent"
+                )
                 resp = client.post(
-                    f"{endpoint}/models/{model_id}:generateContent?key={key}",
-                    headers={"Content-Type": "application/json"},
+                    gemini_url,
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": key or "",
+                    },
                     json={
-                        "system_instruction": {"parts": [{"text": system_prompt}]},
-                        "contents": [{"parts": [{"text": user_prompt}]}],
+                        "systemInstruction": {"parts": [{"text": system_prompt}]},
+                        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                         "generationConfig": {
                             "temperature": temperature,
                             "maxOutputTokens": max_tokens,

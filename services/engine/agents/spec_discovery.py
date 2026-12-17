@@ -104,6 +104,7 @@ class DiscoveryResponse(BaseModel):
     thread_id: str
     status: Literal["awaiting_clarification", "completed"]
     inference_mode: str
+    inference_note: str = ""
     detected_domain: str
     detected_systems: list[str]
     confirmed_facts: list[str]
@@ -229,7 +230,8 @@ def _maybe_llm_questions(
     provider: str | None,
     model_id: str | None,
     api_key: str | None,
-) -> tuple[list[BlockingQuestion], str]:
+) -> tuple[list[BlockingQuestion], str, str]:
+    note = ""
     if provider and model_id:
         res = call_live_llm(
             provider=provider,
@@ -245,7 +247,7 @@ def _maybe_llm_questions(
                 f"Client Requirement:\n{req_text}"
             ),
             temperature=0.15,
-            max_tokens=900,
+            max_tokens=1100,
             api_key=api_key,
         )
         if res and res.live:
@@ -254,10 +256,14 @@ def _maybe_llm_questions(
                 try:
                     qs = [BlockingQuestion.model_validate(q) for q in parsed["blocking_questions"][:4]]
                     if qs:
-                        return qs, f"BYOK_LIVE ({provider}:{model_id})"
-                except Exception:  # noqa: BLE001, S110
-                    pass
-    return _default_questions(domain, systems, sensitivity), "STRUCTURED_FALLBACK"
+                        return qs, f"BYOK_LIVE ({provider}:{model_id})", res.note
+                except Exception as exc:  # noqa: BLE001
+                    note = f"Live LLM JSON parse fallback: {exc}"
+            else:
+                note = "Live LLM returned non-JSON; used structured fallback."
+        elif res is not None:
+            note = res.note
+    return _default_questions(domain, systems, sensitivity), "STRUCTURED_FALLBACK", note
 
 
 def _build_structured_pack(
@@ -616,6 +622,7 @@ class DiscoveryGraphState(TypedDict, total=False):
     is_deterministic: bool
     blocking_questions: list[dict[str, Any]]
     inference_mode: str
+    inference_note: str
     user_answers: dict[str, str]
     pack: dict[str, Any]
 
@@ -626,7 +633,7 @@ def _interrogate_node(state: DiscoveryGraphState) -> dict[str, Any]:
         state["monthly_volume"],
         state["data_sensitivity"],
     )
-    questions, mode = _maybe_llm_questions(
+    questions, mode, note = _maybe_llm_questions(
         state["workflow_requirement"],
         domain,
         systems,
@@ -642,6 +649,7 @@ def _interrogate_node(state: DiscoveryGraphState) -> dict[str, Any]:
         "is_deterministic": is_det,
         "blocking_questions": [q.model_dump() for q in questions],
         "inference_mode": mode,
+        "inference_note": note,
     }
 
 
@@ -679,8 +687,9 @@ def _synthesize_pack_node(state: DiscoveryGraphState) -> dict[str, Any]:
         answers=answers,
     )
     mode = state.get("inference_mode", "STRUCTURED_FALLBACK")
+    note = state.get("inference_note", "")
 
-    # Optional BYOK live refinement of executive summary & headline when key is supplied
+    # Optional BYOK live refinement of headline, summary, decomposition, FMEA & evals
     provider = state.get("provider")
     model_id = state.get("model_id")
     api_key = state.get("api_key")
@@ -693,10 +702,12 @@ def _synthesize_pack_node(state: DiscoveryGraphState) -> dict[str, Any]:
             provider=provider,
             model_id=model_id,
             system_prompt=(
-                "You are a Principal Enterprise AI Architect. Return ONLY valid JSON with keys "
-                "'headline' (max 14 words) and 'executive_summary' (2-3 crisp sentences tailored "
-                "specifically to the client's requirement and answers, emphasizing determinism-first "
-                "decomposition, failure controls, and shadow-mode verification)."
+                "You are a Principal Enterprise AI Architect. Return ONLY valid JSON with keys:\n"
+                "- 'headline' (max 14 words)\n"
+                "- 'executive_summary' (2-3 crisp sentences referencing the client's specific workflow and answers)\n"
+                "- 'workflow_decomposition' (array of 4-6 objects: step_number, step_name, actor_type in [DETERMINISTIC_CODE, SINGLE_LLM_CALL, AGENT_HARNESS, HUMAN_GATE], rationale, guardrail)\n"
+                "- 'fmea_register' (array of 4 objects: id, failure_mode, severity in [Critical, High, Medium], blast_radius, engineering_control)\n"
+                "- 'starter_eval_suite' (array of 5 objects: case_id, category in [happy_path, edge_case, adversarial, privacy_rbac, abstention], scenario, expected_behavior, pass_threshold)"
             ),
             user_prompt=(
                 f"Requirement:\n{state['workflow_requirement']}\n\n"
@@ -704,21 +715,35 @@ def _synthesize_pack_node(state: DiscoveryGraphState) -> dict[str, Any]:
                 f"Funding Gate: {base_pack.funding_gate}"
             ),
             temperature=0.15,
-            max_tokens=400,
+            max_tokens=2200,
             api_key=api_key,
         )
         if res and res.live:
             parsed = _extract_json_block(res.text)
             if parsed and parsed.get("headline") and parsed.get("executive_summary"):
-                base_pack = base_pack.model_copy(
-                    update={
-                        "headline": str(parsed["headline"]).strip(),
-                        "executive_summary": str(parsed["executive_summary"]).strip(),
-                    }
-                )
+                updates: dict[str, Any] = {
+                    "headline": str(parsed["headline"]).strip(),
+                    "executive_summary": str(parsed["executive_summary"]).strip(),
+                }
+                try:
+                    if isinstance(parsed.get("workflow_decomposition"), list) and len(parsed["workflow_decomposition"]) >= 3:
+                        steps_live = [WorkflowStep.model_validate(s) for s in parsed["workflow_decomposition"]]
+                        det_cnt = sum(1 for s in steps_live if s.actor_type == "DETERMINISTIC_CODE")
+                        updates["workflow_decomposition"] = steps_live
+                        updates["deterministic_share_pct"] = round(det_cnt * 100 / len(steps_live))
+                    if isinstance(parsed.get("fmea_register"), list) and len(parsed["fmea_register"]) >= 2:
+                        updates["fmea_register"] = [FailureModeItem.model_validate(f) for f in parsed["fmea_register"][:4]]
+                    if isinstance(parsed.get("starter_eval_suite"), list) and len(parsed["starter_eval_suite"]) >= 3:
+                        updates["starter_eval_suite"] = [StarterEvalCase.model_validate(e) for e in parsed["starter_eval_suite"][:5]]
+                except Exception:  # noqa: BLE001, S110
+                    pass
+                base_pack = base_pack.model_copy(update=updates)
                 mode = f"BYOK_LIVE ({provider}:{model_id})"
+                note = res.note
+        elif res is not None:
+            note = res.note
 
-    return {"pack": base_pack.model_dump(), "inference_mode": mode}
+    return {"pack": base_pack.model_dump(), "inference_mode": mode, "inference_note": note}
 
 
 def _build_discovery_graph():
@@ -756,6 +781,7 @@ def start_spec_discovery(req: DiscoveryStartRequest) -> DiscoveryResponse:
         thread_id=thread_id,
         status="awaiting_clarification",
         inference_mode=values.get("inference_mode", "STRUCTURED_FALLBACK"),
+        inference_note=values.get("inference_note", ""),
         detected_domain=values.get("detected_domain", "Enterprise Workflow"),
         detected_systems=values.get("detected_systems", []),
         confirmed_facts=values.get("confirmed_facts", []),
@@ -789,6 +815,7 @@ def resume_spec_discovery(req: DiscoveryResumeRequest) -> DiscoveryResponse:
         thread_id=req.thread_id,
         status="completed",
         inference_mode=values.get("inference_mode", "STRUCTURED_FALLBACK"),
+        inference_note=values.get("inference_note", ""),
         detected_domain=values.get("detected_domain", "Enterprise Workflow"),
         detected_systems=values.get("detected_systems", []),
         confirmed_facts=values.get("confirmed_facts", []),

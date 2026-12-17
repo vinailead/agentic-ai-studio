@@ -41,8 +41,8 @@ export function MasterConsultantWorkbench() {
   );
 
   // BYOK Runtime (optional; falls back cleanly to structured engine when blank)
-  const [providerId, setProviderId] = useState("anthropic");
-  const [modelId, setModelId] = useState("claude-sonnet-4-5-20250929");
+  const [providerId, setProviderId] = useState("openrouter");
+  const [modelId, setModelId] = useState("meta-llama/llama-3.3-70b-instruct:free");
   const [apiKey, setApiKey] = useState("");
 
   const [session, setSession] = useState<DiscoveryResponse | null>(null);
@@ -329,6 +329,11 @@ export function MasterConsultantWorkbench() {
                   Answer the blocking unknowns below to calibrate the spec, or proceed with
                   explicitly documented assumptions.
                 </p>
+                {session.inference_note && (
+                  <p className="mt-2 border-t border-[#8A05FF]/30 pt-1.5 font-mono text-[10px] text-[#332D5D]">
+                    Runtime note: {session.inference_note}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-3">
@@ -399,6 +404,11 @@ export function MasterConsultantWorkbench() {
                 <p className="mt-1 text-xs leading-relaxed text-[#4D4D4D]">
                   {session.pack.executive_summary}
                 </p>
+                {session.inference_note && (
+                  <p className="mt-1.5 font-mono text-[10px] text-[#581CCB]">
+                    Runtime note: {session.inference_note}
+                  </p>
+                )}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#E3E3E3] pt-3">
                   <button

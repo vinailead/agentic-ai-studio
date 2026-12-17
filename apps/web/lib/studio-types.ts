@@ -13,6 +13,19 @@ export interface ProviderOption {
 
 export const PROVIDER_OPTIONS: ProviderOption[] = [
   {
+    id: "openrouter",
+    label: "OpenRouter (Open-Source & Multi-Model)",
+    tier: "open_weight",
+    defaultModels: [
+      "meta-llama/llama-3.3-70b-instruct:free",
+      "deepseek/deepseek-r1-0528:free",
+      "qwen/qwen-2.5-72b-instruct",
+      "anthropic/claude-sonnet-4",
+    ],
+    requiresKey: true,
+    placeholder: "sk-or-v1-...",
+  },
+  {
     id: "together",
     label: "Together AI",
     tier: "open_weight",
@@ -427,6 +440,7 @@ export interface DiscoveryResponse {
   thread_id: string;
   status: "awaiting_clarification" | "completed";
   inference_mode: string;
+  inference_note?: string;
   detected_domain: string;
   detected_systems: string[];
   confirmed_facts: string[];
