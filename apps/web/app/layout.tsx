@@ -22,9 +22,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Agentic AI Studio — Enterprise ADLC Reference Platform",
+  title: "Agentic AI Studio — Applied Enterprise AI Platform",
   description:
-    "Five transferable enterprise agentic AI systems + Master Consultant Agent built on MCP v2, SQLite BM25 RBAC retrieval, live web search, HITL gates, and live evals.",
+    "Applied enterprise AI systems and readiness assessment built with role-based access, human approvals, shadow-mode testing, and live evaluations.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

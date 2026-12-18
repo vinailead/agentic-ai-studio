@@ -782,7 +782,7 @@ export function StudioWorkbench({ useCase }: { useCase: UseCaseMeta }) {
                 <div className="overflow-hidden border border-[#E3E3E3] bg-[#FFFFFF]">
                   <div className="border-b border-[#E3E3E3] bg-[#F5F5F5] px-5 py-3.5">
                     <h3 className="text-sm font-semibold text-[#0C0C0C]">
-                      Frontier vs. Open-Weight Reference Benchmark
+                      Frontier vs. Open-Weight Cost Benchmark
                     </h3>
                     <p className="font-mono text-xs text-[#6B6B6B]">{evalSuite.primary_gate}</p>
                   </div>

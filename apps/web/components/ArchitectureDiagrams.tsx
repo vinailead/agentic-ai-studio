@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 export type ConceptDiagramId =
@@ -17,86 +18,100 @@ interface ConceptBlueprint {
   headline: string;
   summary: string;
   invariants: string[];
+  liveSlug: string;
+  liveLabel: string;
 }
 
 export const CONCEPT_BLUEPRINTS: ConceptBlueprint[] = [
   {
     id: "triage",
     code: "01",
-    title: "Workflow & Value Triage",
-    headline: "Separate workflows that need an agent harness from ones plain software solves better.",
+    title: "Workflow Selection",
+    headline: "Use standard software for fixed rules, and reserve AI agents for judgment-heavy work.",
     summary:
-      "Before writing a single prompt, every business workflow is audited for structure, ambiguity, and error cost. Deterministic rules stay in zero-token code; agentic harnesses are reserved for complex, multi-step judgment.",
+      "Before building anything, every workflow is checked for structure, ambiguity, and error cost. Predictable logic stays in regular code; AI models handle unstructured decisions and multi-step judgment.",
     invariants: [
-      "Zero LLM spend on fixed ETL, arithmetic, or rigid rule trees",
-      "Clear handoff between deterministic pre-checks and model reasoning",
-      "Executive ROI & payback modeled before engineering build",
+      "No model spend on fixed rules, math, or predictable data pipelines",
+      "Clean handoff between standard code checks and AI reasoning",
+      "Expected cost and payback estimated before engineering begins",
     ],
+    liveSlug: "compliance-qa",
+    liveLabel: "Compliance QA",
   },
   {
     id: "harness",
     code: "02",
-    title: "Agent Harness & Orchestration",
-    headline: "Build agents for complex, multi-step tasks with planning, context, and subagent isolation.",
+    title: "Multi-Step Agents",
+    headline: "Structure complex tasks with clear planning, clean context, and focused subtasks.",
     summary:
-      "Long-running business work fails in a single chat loop due to context bloat and drift. The agent harness decomposes goals into a tracked plan, offloads bulky tool results to a workspace, and delegates isolated subtasks to specialized subagents.",
+      "Long tasks break down inside a single chat loop as context fills up. Structured agents track a step-by-step plan, keep large tool outputs out of the main prompt, and delegate focused work to dedicated sub-agents.",
     invariants: [
-      "Explicit task planning & progress tracking across long horizons",
-      "Context offloading & compaction to prevent context rot",
-      "Isolated subagents return only high-signal synthesized results",
+      "Tracked step-by-step planning for multi-step work",
+      "Context compaction so long runs stay accurate",
+      "Focused sub-agents return concise, verified results",
     ],
+    liveSlug: "deep-research",
+    liveLabel: "Deep Research",
   },
   {
     id: "context-mcp",
     code: "03",
-    title: "Enterprise Context Layer & MCP",
-    headline: "Ground agents in live, role-scoped enterprise data instead of stale copies.",
+    title: "Data Access & MCP",
+    headline: "Connect agents to live, permission-checked company data instead of stale copies.",
     summary:
-      "Model intelligence is rarely the enterprise bottleneck—governed context is. Active metadata, freshness lineage, and risk-tiered MCP gateways ensure every agent sees only what its role is authorized to read or draft.",
+      "Most enterprise AI issues come from bad data access, not weak models. Role-based permissions, fresh sources, and tiered MCP gateways ensure an agent only sees what the user is allowed to read or draft.",
     invariants: [
-      "Role-based access enforced at the MCP gateway before inference",
-      "Freshness & lineage checks prevent stale-policy hallucinations",
-      "Strict separation of T0 Read, T1 Draft, and T2 Write-Locked tools",
+      "Role-based access enforced at the MCP gateway before model calls",
+      "Source freshness checks prevent answers based on outdated policies",
+      "Separate permissions for Read, Draft, and Write-Locked actions",
     ],
+    liveSlug: "ai-brain",
+    liveLabel: "AI Brain (RBAC Knowledge)",
   },
   {
     id: "durable-hitl",
     code: "04",
-    title: "Durable StateGraph & HITL Locks",
-    headline: "Checkpoint every step and pause cleanly for human approval before high-impact writes.",
+    title: "Checkpoints & Approvals",
+    headline: "Save progress at every step and pause for human sign-off before high-impact actions.",
     summary:
-      "Production agents must survive restarts and never execute unauthorized mutations. Durable state checkpoints save progress at every super-step, while dynamic interrupts pause execution until a manager reviews the exact diff and resumes.",
+      "Production agents must recover cleanly from failures and never make unapproved changes. Saved checkpoints let runs resume after restarts, and approval pauses let a manager review the exact change before it executes.",
     invariants: [
-      "Persistent thread_id checkpoints recover cleanly from failures",
-      "Dynamic interrupt() surfaces exact before/after blast-radius diff",
-      "Manager sign-off resumes execution with an immutable audit receipt",
+      "Saved checkpoints recover cleanly from interruptions",
+      "Approval pauses show the exact before-and-after change",
+      "Every manager sign-off is recorded in a permanent audit log",
     ],
+    liveSlug: "ops-action",
+    liveLabel: "Ops Action (HITL)",
   },
   {
     id: "shadow-evals",
     code: "05",
-    title: "Shadow-Mode Trials & Evals",
-    headline: "Prove accuracy against your team's judgment in shadow mode before customers ever see it.",
+    title: "Shadow Testing & Evals",
+    headline: "Verify accuracy against your team's decisions in shadow mode before going live.",
     summary:
-      "Never let an agent grade its own homework. Live traffic is mirrored through the harness in read-only shadow mode, scored by an independent evaluator against SME-labeled golden cases, and gated on hard Go/No-Go metrics.",
+      "Never let a model grade its own work. Real traffic runs in read-only shadow mode, scored against expert-reviewed examples with clear accuracy thresholds before customers ever see an output.",
     invariants: [
-      "Zero customer-facing writes during shadow-mode calibration",
-      "Independent evaluator checks MAE, recall, and false-escalation rate",
-      "Every human override feeds directly back into the golden eval set",
+      "Zero live writes or customer messages during shadow trials",
+      "Tracks accuracy, recall, and false-escalation rates independently",
+      "Human corrections feed straight back into the evaluation suite",
     ],
+    liveSlug: "zendesk-ces",
+    liveLabel: "Zendesk CES Shadow Trial",
   },
   {
     id: "tokenomics",
     code: "06",
-    title: "Unit Economics & Model Routing",
-    headline: "Route routine steps to fast open-weight models and reserve frontier models for hard reasoning.",
+    title: "Cost & Model Routing",
+    headline: "Use fast, lower-cost models for routine steps and flagship models for hard reasoning.",
     summary:
-      "Running a flagship frontier model on every classification or extraction step destroys ROI. A shared evaluation harness lets you route ~78% of routine volume to fast open-weight or small models while caching shared context.",
+      "Sending every classification or extraction step to the most expensive model breaks the budget. Shared evaluations let you route routine volume to faster, smaller models while caching repeated context.",
     invariants: [
-      "~65–80% inference cost reduction via hybrid model tiering",
-      "Prompt caching & compact context windows slash p95 latency",
-      "OpenTelemetry spans track exact token & USD cost per business run",
+      "65–80% lower model costs through tiered model routing",
+      "Prompt caching and tighter context cut response times",
+      "Tracks exact token and dollar cost for every workflow run",
     ],
+    liveSlug: "ai-shadow",
+    liveLabel: "AI Shadow Assist",
   },
 ];
 
@@ -639,7 +654,7 @@ export function ConceptSvg({ id }: { id: ConceptDiagramId }) {
 }
 
 export function ArchitectureBlueprintGallery() {
-  const [activeId, setActiveId] = useState<ConceptDiagramId>("harness");
+  const [activeId, setActiveId] = useState<ConceptDiagramId>("triage");
   const current =
     CONCEPT_BLUEPRINTS.find((b) => b.id === activeId) ?? CONCEPT_BLUEPRINTS[0];
 
@@ -648,14 +663,14 @@ export function ArchitectureBlueprintGallery() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3E3E3] bg-[#F5F5F5] px-6 py-4">
         <div>
           <p className="font-mono text-[11px] font-medium text-[#581CCB] uppercase">
-            Visual Architecture Blueprints
+            Step-by-Step Delivery Standard
           </p>
           <h2 className="mt-0.5 text-lg font-semibold text-[#0C0C0C]">
-            How Production Agent Harnesses Are Engineered
+            How Every System Above Moves From Scope to Production
           </h2>
         </div>
         <span className="font-mono text-[11px] text-[#6B6B6B]">
-          Click any blueprint to inspect the control flow and governance boundaries
+          Vendor-neutral controls applied across any model, cloud, or company stack
         </span>
       </div>
 
@@ -698,7 +713,7 @@ export function ArchitectureBlueprintGallery() {
         <div className="flex flex-col justify-between bg-[#F5F5F5] p-6 lg:col-span-4">
           <div>
             <p className="font-mono text-[11px] font-semibold text-[#581CCB] uppercase">
-              Blueprint {current.code} · {current.title}
+              Practice {current.code} · {current.title}
             </p>
             <h3 className="mt-2 text-base font-semibold leading-snug text-[#0C0C0C]">
               {current.headline}
@@ -708,7 +723,7 @@ export function ArchitectureBlueprintGallery() {
 
           <div className="mt-5 border-t border-[#E3E3E3] pt-4">
             <p className="font-mono text-[10px] font-semibold text-[#6B6B6B] uppercase">
-              Engineering Invariants
+              Key Controls
             </p>
             <ul className="mt-2 space-y-1.5 text-xs text-[#0C0C0C]">
               {current.invariants.map((inv) => (
@@ -718,8 +733,31 @@ export function ArchitectureBlueprintGallery() {
                 </li>
               ))}
             </ul>
+            <div className="mt-5 border-t border-[#E3E3E3] pt-4">
+              <Link
+                href={`/studio/${current.liveSlug}`}
+                className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#0C0C0C] transition-colors hover:text-[#8A05FF]"
+              >
+                <span>See it in practice: {current.liveLabel}</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* Handoff Bar into Readiness Assessment */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E3E3E3] bg-[#FFFFFF] px-6 py-3.5">
+        <p className="font-mono text-xs text-[#4D4D4D]">
+          <span className="font-semibold text-[#0C0C0C]">Step 01 starts with your workflow.</span>{" "}
+          Test whether your use case needs an AI agent or standard software.
+        </p>
+        <Link
+          href="/assessment"
+          className="font-mono text-xs font-semibold text-[#581CCB] transition-colors hover:text-[#8A05FF]"
+        >
+          Run Step 01 Assessment →
+        </Link>
       </div>
     </section>
   );
@@ -741,7 +779,7 @@ export function UseCaseArchitectureBanner({ slug }: { slug: string }) {
   return (
     <details className="border border-[#E3E3E3] bg-[#FFFFFF]">
       <summary className="flex cursor-pointer items-center justify-between bg-[#F5F5F5] px-4 py-2.5 font-mono text-xs font-medium text-[#0C0C0C] hover:text-[#8A05FF]">
-        <span>Architecture Blueprint · {bp.title}</span>
+        <span>Applied Practice · {bp.title}</span>
         <span className="text-[11px] text-[#6B6B6B]">Toggle diagram</span>
       </summary>
       <div className="border-t border-[#E3E3E3] p-4">
