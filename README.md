@@ -85,3 +85,15 @@ agentic-ai-studio/
     ├── api/                      # FastAPI REST endpoints
     └── tests/                    # Automated ADLC, HITL, RBAC & Discovery tests
 ```
+
+## Resuming discovery across workers
+
+By default the demo keeps checkpoints in memory. To resume after a restart, set
+`DISCOVERY_DB_PATH` to a persistent SQLite file available to every worker on
+the same host. Use a separate file per application. Discovery state includes
+workflow descriptions and user answers. Apply the deployment's data retention
+policy to the database and its backups. A thread expires after 24 hours and
+is removed on the next resume attempt. This is not a background purge.
+
+Send the provider key on each live request. Keys stay in request context and
+are excluded from saved graph state. The offline path needs no provider key.

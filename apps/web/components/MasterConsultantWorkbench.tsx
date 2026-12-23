@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useStoredKeys } from "@/lib/use-stored-keys";
+import { useState } from "react";
 import {
   loadSessionKeys,
   resumeSpecDiscovery,
@@ -43,7 +44,9 @@ export function MasterConsultantWorkbench() {
   // BYOK Runtime (optional; falls back cleanly to structured engine when blank)
   const [providerId, setProviderId] = useState("openrouter");
   const [modelId, setModelId] = useState("meta-llama/llama-3.3-70b-instruct:free");
-  const [apiKey, setApiKey] = useState("");
+  const [enteredKey, setApiKey] = useState<string | null>(null);
+  const saved = useStoredKeys();
+  const apiKey = enteredKey ?? saved.providerKeys[providerId] ?? "";
 
   const [session, setSession] = useState<DiscoveryResponse | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -53,13 +56,6 @@ export function MasterConsultantWorkbench() {
 
   const selectedProvider =
     PROVIDER_OPTIONS.find((p) => p.id === providerId) ?? PROVIDER_OPTIONS[0];
-
-  useEffect(() => {
-    const saved = loadSessionKeys();
-    if (saved.providerKeys[providerId]) {
-      setApiKey(saved.providerKeys[providerId]);
-    }
-  }, [providerId]);
 
   function handleProviderChange(nextId: string) {
     setProviderId(nextId);
