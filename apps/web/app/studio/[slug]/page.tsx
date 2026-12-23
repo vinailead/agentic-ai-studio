@@ -16,5 +16,5 @@ export default async function StudioUseCasePage({
   if (!useCase) {
     notFound();
   }
-  return <StudioWorkbench useCase={useCase} />;
+  return <StudioWorkbench key={useCase.slug} useCase={useCase} />;
 }

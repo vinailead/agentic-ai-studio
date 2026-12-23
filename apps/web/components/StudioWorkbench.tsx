@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useStoredKeys } from "@/lib/use-stored-keys";
 import Link from "next/link";
 import { UseCaseArchitectureBanner } from "@/components/ArchitectureDiagrams";
 import {
@@ -10,7 +11,6 @@ import {
   fetchKBDocuments,
   fetchRunHistory,
   ingestKBDocument,
-  loadSessionKeys,
   resolveApproval,
   saveSessionKeys,
   startAgentRun,
@@ -36,7 +36,9 @@ export function StudioWorkbench({ useCase }: { useCase: UseCaseMeta }) {
   const [modelId, setModelId] = useState(PROVIDER_OPTIONS[0].defaultModels[0]);
   const [temperature, setTemperature] = useState(0.2);
   const [role, setRole] = useState<UserRole>("ops_manager");
-  const [keys, setKeys] = useState<SessionKeys>({ providerKeys: {}, tavilyApiKey: "" });
+  const stored = useStoredKeys();
+  const [draftKeys, setKeys] = useState<SessionKeys | null>(null);
+  const keys = draftKeys ?? stored;
   const [keysSavedMsg, setKeysSavedMsg] = useState(false);
 
   const [engineOk, setEngineOk] = useState<boolean | null>(null);
@@ -66,16 +68,10 @@ export function StudioWorkbench({ useCase }: { useCase: UseCaseMeta }) {
   const hasProviderKey = Boolean(keys.providerKeys[providerId]);
 
   useEffect(() => {
-    setKeys(loadSessionKeys());
     checkEngineHealth().then((h) => setEngineOk(h.ok));
   }, []);
 
   useEffect(() => {
-    setInputText(useCase.defaultInput);
-    setRun(null);
-    setLiveEval(null);
-    setError(null);
-    setActiveTab("workbench");
     fetchEvalSuite(useCase.slug).then(setEvalSuite).catch(() => setEvalSuite(null));
     fetchRunHistory(useCase.slug).then(setHistory).catch(() => setHistory([]));
     fetchKBDocuments().then(setKbDocs).catch(() => setKbDocs([]));

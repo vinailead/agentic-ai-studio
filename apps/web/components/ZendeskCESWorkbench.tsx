@@ -1,11 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
 import { loadSessionKeys } from "@/lib/engine-client";
 
 const ENGINE_URL =
   process.env.NEXT_PUBLIC_ENGINE_URL || "http://127.0.0.1:8000";
+
+interface TicketSnapshot {
+  tickets: ZendeskTicket[];
+  scores: CESScoreOutput[];
+  corrections: CorrectionRecord[];
+}
+
+async function fetchTickets(signal?: AbortSignal): Promise<TicketSnapshot> {
+  const res = await fetch(`${ENGINE_URL}/api/zendesk/tickets`, { cache: "no-store", signal });
+  if (!res.ok) throw new Error(`Engine returned ${res.status}`);
+  return res.json();
+}
 
 interface TicketMessage {
   author: "customer" | "rep";
@@ -127,38 +139,48 @@ export function ZendeskCESWorkbench() {
   const [trialLoading, setTrialLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function refreshData() {
-    try {
-      const res = await fetch(`${ENGINE_URL}/api/zendesk/tickets`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`Engine returned ${res.status}`);
-      const data = await res.json();
-      setTickets(data.tickets ?? []);
-      const map: Record<string, CESScoreOutput> = {};
-      for (const s of (data.scores ?? []) as CESScoreOutput[]) {
-        map[s.ticket_id] = s;
-      }
-      setScoresByTicket(map);
-      setCorrections(data.corrections ?? []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load Zendesk tickets.");
-    }
-  }
-
-  useEffect(() => {
-    refreshData();
-  }, []);
-
-  const selectedTicket = tickets.find((t) => t.ticket_id === selectedId) ?? tickets[0] ?? null;
-
-  useEffect(() => {
-    const existing = scoresByTicket[selectedId] ?? null;
+  function selectTicket(id: string, scores: Record<string, CESScoreOutput>) {
+    setSelectedId(id);
+    const existing = scores[id] ?? null;
     setActiveScore(existing);
     if (existing) {
       setCorrCes(existing.ces_score);
       setCorrTopic(existing.topic);
     }
     setCorrSaved(false);
-  }, [selectedId, scoresByTicket]);
+  }
+
+  function applyTickets(data: TicketSnapshot) {
+    setTickets(data.tickets ?? []);
+    const map: Record<string, CESScoreOutput> = {};
+    for (const score of data.scores ?? []) map[score.ticket_id] = score;
+    setScoresByTicket(map);
+    selectTicket(selectedId, map);
+    setCorrections(data.corrections ?? []);
+  }
+
+  async function refreshData() {
+    try {
+      applyTickets(await fetchTickets());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load Zendesk tickets.");
+    }
+  }
+
+  const onTickets = useEffectEvent(applyTickets);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchTickets(controller.signal)
+      .then(data => { if (!controller.signal.aborted) onTickets(data); })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Failed to load Zendesk tickets.");
+        }
+      });
+    return () => controller.abort();
+  }, []);
+
+  const selectedTicket = tickets.find((t) => t.ticket_id === selectedId) ?? tickets[0] ?? null;
 
   async function handleScoreTicket(shadowMode = false) {
     if (!selectedTicket) return;
@@ -318,7 +340,7 @@ export function ZendeskCESWorkbench() {
                     <button
                       key={t.ticket_id}
                       type="button"
-                      onClick={() => setSelectedId(t.ticket_id)}
+                      onClick={() => selectTicket(t.ticket_id, scoresByTicket)}
                       className={`flex w-full flex-col gap-1 border-l-2 px-4 py-3.5 text-left transition-colors ${
                         active
                           ? "border-[#8A05FF] bg-[#FFFFFF]"
